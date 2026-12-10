@@ -5,6 +5,14 @@ case "${SHENG_12GB_MEMORY_MAP:-0}" in
   0|1) ;;
   *) echo "SHENG_12GB_MEMORY_MAP must be 0 or 1" >&2; exit 2 ;;
 esac
+case "${SHENG_16GB_MEMORY_MAP:-0}" in
+  0|1) ;;
+  *) echo "SHENG_16GB_MEMORY_MAP must be 0 or 1" >&2; exit 2 ;;
+esac
+if [[ "${SHENG_12GB_MEMORY_MAP:-0}" == 1 && "${SHENG_16GB_MEMORY_MAP:-0}" == 1 ]]; then
+  echo "Select only one static memory-map variant" >&2
+  exit 2
+fi
 cd /work
 iasl -p /winuefi/AcpiTables/SSDT_Sheng /winuefi/AcpiTables/SSDT_Sheng.asl
 python3 - << 'PY'
@@ -18,9 +26,14 @@ code = code.replace('"uefi-src/', '"/work/').replace("'uefi-src/", "'/work/").re
 exec(compile(code, "ci_patch", "exec"), {"re": re})
 PY
 
-if [[ "${SHENG_12GB_MEMORY_MAP:-0}" == 1 ]]; then
+if [[ "${SHENG_12GB_MEMORY_MAP:-0}" == 1 || "${SHENG_16GB_MEMORY_MAP:-0}" == 1 ]]; then
   memory_map="/work/Platforms/Xiaomi/shengPkg/Library/MemoryMapLib/MemoryMapLib.c"
-  { printf '#define SHENG_12GB_MEMORY_MAP 1\n'; cat "$memory_map"; } > "${memory_map}.tmp"
+  if [[ "${SHENG_12GB_MEMORY_MAP:-0}" == 1 ]]; then
+    memory_map_define=SHENG_12GB_MEMORY_MAP
+  else
+    memory_map_define=SHENG_16GB_MEMORY_MAP
+  fi
+  { printf '#define %s 1\n' "$memory_map_define"; cat "$memory_map"; } > "${memory_map}.tmp"
   mv "${memory_map}.tmp" "$memory_map"
 fi
 
