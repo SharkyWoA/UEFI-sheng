@@ -70,8 +70,8 @@ STATIC EFI_MEMORY_REGION_DESCRIPTOR gMemoryDescriptor[] = {
   // 0x880000000 + 1 GiB and 0x8C0000000 + 5 GiB, category SDRAM). DxeCore got a synchronous external abort
   // clearing memory at 0x8BB300000, so the top of the first entry (to 0x8C0000000) is not given to UEFI.
 #ifdef SHENG_12GB_MEMORY_MAP
-  // Stop the lower bank before the hole at 0x8B9D00000 and use the 12 GiB upper bank boundary.
-  {"DRAM bank 1 low", 0x880000000, 0x39D00000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv, WRITE_BACK_XN},
+  // Stop the lower bank at 0x8B8700000, the same hole cut as the 16 GiB map and the dynamic FDT path.
+  {"DRAM bank 1 low", 0x880000000, 0x38700000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv, WRITE_BACK_XN},
   {"DRAM bank 1 high", 0x8C0000000, 0x240000000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv, WRITE_BACK_XN},
 #elif defined(SHENG_16GB_MEMORY_MAP)
   // Match the 16 GiB device tree's contiguous low-bank range and extend the high bank to 16 GiB.
