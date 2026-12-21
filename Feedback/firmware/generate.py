@@ -6,7 +6,44 @@ root = Path(__file__).resolve().parents[1]
 out = root / 'out'
 out.mkdir(exist_ok=True)
 sys.path.insert(0, str(Path(sys.argv[1]).resolve() / 'scripts'))
-from sheng_cppc import domains, fdt_nodes, ROOT, NULL
+ROOT = Path(__file__).resolve().parents[2]
+NULL = 'ResourceTemplate () { Register (SystemMemory, 0, 0, 0, 0) }'
+
+def fdt_nodes(raw):
+    import struct
+    magic, size, pos, strings = struct.unpack_from('>4I', raw)
+    assert magic == 0xd00dfeed and size <= len(raw)
+    stack, nodes = [], {}
+    while pos < size:
+        token, = struct.unpack_from('>I', raw, pos); pos += 4
+        if token == 1:
+            end = raw.index(b'\0', pos); stack.append(raw[pos:end].decode())
+            nodes['/'.join(stack)] = {}; pos = (end + 4) & ~3
+        elif token == 2: stack.pop()
+        elif token == 3:
+            length, offset = struct.unpack_from('>II', raw, pos); pos += 8
+            name = strings + offset
+            key = raw[name:raw.index(b'\0', name)].decode()
+            nodes['/'.join(stack)][key] = raw[pos:pos+length]
+            pos = (pos + length + 3) & ~3
+        elif token == 9:
+            assert not stack; return nodes
+        elif token != 4: raise ValueError('invalid FDT token')
+    raise ValueError('missing FDT end token')
+
+def domains(nodes):
+    for domain, (first, count, low, high) in enumerate([
+            (0, 3, 3072, 20160), (3, 4, 4992, 28032), (7, 1, 5952, 31872)]):
+        name = f'/opp-table-cpu{first}'; table = nodes[name]
+        assert 'opp-shared' in table
+        hz = sorted(int.from_bytes(n['opp-hz'], 'big') for p, n in nodes.items()
+                    if p.startswith(name + '/opp-'))
+        assert (hz[0], hz[-1]) == (low * 100000, high * 100000)
+        for i in range(count):
+            uid = first + i; cpu = nodes[f'/cpus/cpu@{uid * 256:x}']
+            assert cpu['operating-points-v2'] == table['phandle']
+            assert struct.unpack('>II', cpu['qcom,freq-domain'])[1] == domain
+            yield uid, domain, count, rf'\_SB.SYSM.CLS{domain}.CPU{i}', low, high
 nodes = fdt_nodes((ROOT/'Resources/sheng.dtb').read_bytes())
 cpus = list(domains(nodes))
 assert [x[0] for x in cpus] == list(range(8))
