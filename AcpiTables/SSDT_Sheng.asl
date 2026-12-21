@@ -64,6 +64,10 @@ DefinitionBlock ("", "SSDT", 2, "XIAOMI", "SHENGWIN", 0x00000003)
                 {
                     0x0000014C,
                 }
+                Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive, ,, )
+                {
+                    0x00000073,         // MDSS top-level MDP interrupt (GIC_SPI 83 + 32 = 115)
+                }
             })
         }
 
