@@ -20,6 +20,10 @@
 #include "SharkyBootConfig.h"
 #include "SharkySlotCore.h"
 
+#if defined(SHENG_CPPC_TEST)
+#include "ShengCppc.h"
+#endif
+
 /* 4-arg ARM SMCCC 1.1 SMC helper for Qualcomm SCM (SDI disable + TCSR dload clear) */
 STATIC UINT64 __attribute__((noinline))
 ShengSmcCall4 (
@@ -1775,7 +1779,14 @@ ShengTryBootFromAllFs (VOID)
       DEBUG ((DEBUG_ERROR, "[WIN] Test build: wrote misc BCB 'bootonce-bootloader' -> %r\n", BcbSt));
     }
 #endif
-    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
+#if defined(SHENG_CPPC_TEST)
+    CONST CHAR8 *CppcPath = Chosen->EfiPathAscii;
+    if (*CppcPath == ''\'') { ++CppcPath; }
+    if (SharkyStrCaseEq (CppcPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {
+      EFI_STATUS CppcStatus = ShengInstallCppc ();
+      DEBUG ((DEBUG_ERROR, "[WIN] CPPC SSDT: %r\n", CppcStatus));
+    }
+#endif    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
     Root->Close (Root);
     EFI_DEVICE_PATH_PROTOCOL *DevPath = FileDevicePath (Chosen->FsHandle, Chosen->EfiPath);
     EFI_HANDLE ImageHandle = NULL;
