@@ -108,5 +108,6 @@ def generate(name, sgvr):
     print('PASS AML: 8 CPUs, 23 fields each, 32 distinct slots, zero FFH, one bounded noncached page')
 
 
-generate('QcomCpuPerf8', 0x940000000)
-generate('QcomCpuPerf', 0xA40000000)
+if __name__ == '__main__':
+    generate('QcomCpuPerf8', 0x940000000)
+    generate('QcomCpuPerf', 0xA40000000)
