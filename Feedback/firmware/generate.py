@@ -5,7 +5,6 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 out = root / 'out'
 out.mkdir(exist_ok=True)
-sys.path.insert(0, str(Path(sys.argv[1]).resolve() / 'scripts'))
 ROOT = Path(__file__).resolve().parents[2]
 NULL = 'ResourceTemplate () { Register (SystemMemory, 0, 0, 0, 0) }'
 
