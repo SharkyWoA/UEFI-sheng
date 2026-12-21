@@ -20,6 +20,10 @@
 #include "SharkyBootConfig.h"
 #include "SharkySlotCore.h"
 
+#if defined(SHENG_VRAM_TEST)
+#include "ShengVram.h"
+#endif
+
 /* 4-arg ARM SMCCC 1.1 SMC helper for Qualcomm SCM (SDI disable + TCSR dload clear) */
 STATIC UINT64 __attribute__((noinline))
 ShengSmcCall4 (
@@ -1775,7 +1779,14 @@ ShengTryBootFromAllFs (VOID)
       DEBUG ((DEBUG_ERROR, "[WIN] Test build: wrote misc BCB 'bootonce-bootloader' -> %r\n", BcbSt));
     }
 #endif
-    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
+#if defined(SHENG_VRAM_TEST)
+    CONST CHAR8 *VramPath = Chosen->EfiPathAscii;
+    if (*VramPath == ''\'') { ++VramPath; }
+    if (SharkyStrCaseEq (VramPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {
+      EFI_STATUS VramStatus = ShengReserveVram ();
+      DEBUG ((DEBUG_ERROR, "[WIN] SGVR 128 MiB reservation: %r\n", VramStatus));
+    }
+#endif    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
     Root->Close (Root);
     EFI_DEVICE_PATH_PROTOCOL *DevPath = FileDevicePath (Chosen->FsHandle, Chosen->EfiPath);
     EFI_HANDLE ImageHandle = NULL;
