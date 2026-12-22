@@ -10,6 +10,8 @@ include = Path(__file__).resolve().parents[1] / 'Include'
 sec = pkg / 'Sec/Sec.c'
 dxe = pkg / 'Drivers/SmBiosTableDxe/SmBiosTable.c'
 inf = dxe.parent / 'SmBiosTableDxe.inf'
+dsc = root / 'Platforms/Xiaomi/shengPkg/sheng.dsc'
+qcom_smbios = root / 'Silicon/Qualcomm/QcomPkg/Library/SmBiosTableLib/SmBiosTable.c'
 
 
 def patch(path, edits):
@@ -24,10 +26,37 @@ def patch(path, edits):
 
 
 if sys.argv[2:] == ['--restore']:
-    for path in (sec, dxe, inf):
+    for path in (sec, dxe, inf, dsc, qcom_smbios):
         path.with_name(path.name + '.daily').replace(path)
     sys.exit(0)
 assert len(sys.argv) == 2
+
+# Keep the hardware identity part of the fork's CI patch in this standalone
+# experiment. It is deliberately scoped to the temporary build tree and is
+# restored with the rest of the experiment. No signing or release settings are
+# touched here.
+model = b"Qualcomm(R) Snapdragon(TM) 8 Gen 2\0"
+proc_model = 'gSiliciumPkgTokenSpaceGuid.PcdSmbiosProcessorModel|{' + ','.join(
+    f'0x{byte:02X}' for byte in model) + '}'
+proc_part = 'gSiliciumPkgTokenSpaceGuid.PcdSmbiosProcessorPartNumber|{0x53,0x4D,0x38,0x35,0x35,0x30,0x00}'
+fw_vendor = 'gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVendor|L"Xiaomi"'
+fw_version = 'gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString|L"UEFI-Xiaomi Pad 6S Pro"'
+patch(dsc, [
+    ('PcdSmbiosSystemModel|"sheng"', 'PcdSmbiosSystemModel|"Pad 6S Pro 12.4"'),
+    ('PcdSmbiosSystemRetailModel|"sheng"', 'PcdSmbiosSystemRetailModel|"Xiaomi Pad 6S Pro 12.4"'),
+    ('PcdSmbiosSystemRetailSku|"sheng"', 'PcdSmbiosSystemRetailSku|"24018RPACC"'),
+    ('PcdSmbiosSystemBoardModel|"sheng"', 'PcdSmbiosSystemBoardModel|"Pad 6S Pro"'),
+    ('PcdSmbiosSystemManufacturer|"Xiaomi"',
+     'PcdSmbiosSystemManufacturer|"Xiaomi"\n  ' + proc_model + '\n  ' + proc_part +
+     '\n  ' + fw_vendor + '\n  ' + fw_version),
+])
+patch(qcom_smbios, [
+    ('Type4->Strings[0] = "Qualcomm";', 'Type4->Strings[0] = "SM8550";'),
+    ('  Status = GetChipIdString (ChipIdString);',
+     '  Status = GetChipIdString (ChipIdString);\n'
+     '  AsciiStrCpyS (ChipIdString, 16, "Xiaomi Pad"); /* SHENG_SMBIOS_FAMILY */\n'
+     '  Status = EFI_SUCCESS;'),
+])
 for name in ('ShengDdr.h', 'ShengSmem.h'):
     shutil.copy2(include / name, sec.parent / name)
 for name in ('ShengDdr.h', 'ShengDdrSmbios.h'):
