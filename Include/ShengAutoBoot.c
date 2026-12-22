@@ -21,7 +21,12 @@
 #include "SharkySlotCore.h"
 
 #if defined(SHENG_CPPC_TEST)
-#include "ShengCppc.h"
+    CONST CHAR8 *CppcPath = Chosen->EfiPathAscii;
+    if (*CppcPath == '\') { ++CppcPath; }
+    if (SharkyStrCaseEq (CppcPath, "EFI\Microsoft\Boot\bootmgfw.efi")) {
+      EFI_STATUS CppcStatus = ShengInstallCppc ();
+      DEBUG ((DEBUG_ERROR, "[WIN] CPPC SSDT: %r\n", CppcStatus));
+    }
 #endif
 
 /* 4-arg ARM SMCCC 1.1 SMC helper for Qualcomm SCM (SDI disable + TCSR dload clear) */
@@ -1780,9 +1785,9 @@ ShengTryBootFromAllFs (VOID)
     }
 #endif
 #if defined(SHENG_CPPC_TEST)
-    if (*CppcPath == '\'\') { ++CppcPath; }
-    if (*CppcPath == '\'\') { ++CppcPath; }
-    if (*CppcPath == '\'\') { ++CppcPath; }
+    CONST CHAR8 *CppcPath = Chosen->EfiPathAscii;
+    if (*CppcPath == '\') { ++CppcPath; }
+    if (SharkyStrCaseEq (CppcPath, "EFI\Microsoft\Boot\bootmgfw.efi")) {
       EFI_STATUS CppcStatus = ShengInstallCppc ();
       DEBUG ((DEBUG_ERROR, "[WIN] CPPC SSDT: %r\n", CppcStatus));
     }
