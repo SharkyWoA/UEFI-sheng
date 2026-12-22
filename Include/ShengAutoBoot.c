@@ -22,8 +22,8 @@
 
 #if defined(SHENG_CPPC_TEST)
     CONST CHAR8 *CppcPath = Chosen->EfiPathAscii;
-    if (*CppcPath == '\') { ++CppcPath; }
-    if (SharkyStrCaseEq (CppcPath, "EFI\Microsoft\Boot\bootmgfw.efi")) {
+    if (*CppcPath == '\\') { ++CppcPath; }
+    if (SharkyStrCaseEq (CppcPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {
       EFI_STATUS CppcStatus = ShengInstallCppc ();
       DEBUG ((DEBUG_ERROR, "[WIN] CPPC SSDT: %r\n", CppcStatus));
     }
@@ -1786,8 +1786,8 @@ ShengTryBootFromAllFs (VOID)
 #endif
 #if defined(SHENG_CPPC_TEST)
     CONST CHAR8 *CppcPath = Chosen->EfiPathAscii;
-    if (*CppcPath == '\') { ++CppcPath; }
-    if (SharkyStrCaseEq (CppcPath, "EFI\Microsoft\Boot\bootmgfw.efi")) {
+    if (*CppcPath == '\\') { ++CppcPath; }
+    if (SharkyStrCaseEq (CppcPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {
       EFI_STATUS CppcStatus = ShengInstallCppc ();
       DEBUG ((DEBUG_ERROR, "[WIN] CPPC SSDT: %r\n", CppcStatus));
     }
