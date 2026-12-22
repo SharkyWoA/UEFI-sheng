@@ -22,8 +22,8 @@
 
 #if defined(SHENG_VRAM_TEST)
     CONST CHAR8 *VramPath = Chosen->EfiPathAscii;
-    if (*VramPath == '\') { ++VramPath; }
-    if (SharkyStrCaseEq (VramPath, "EFI\Microsoft\Boot\bootmgfw.efi")) {
+    if (*VramPath == '\\') { ++VramPath; }
+    if (SharkyStrCaseEq (VramPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {
       EFI_STATUS VramStatus = ShengReserveVram ();
       DEBUG ((DEBUG_ERROR, "[WIN] SGVR 128 MiB reservation: %r\n", VramStatus));
     }
@@ -1786,8 +1786,8 @@ ShengTryBootFromAllFs (VOID)
 #endif
 #if defined(SHENG_VRAM_TEST)
     CONST CHAR8 *VramPath = Chosen->EfiPathAscii;
-    if (*VramPath == '\') { ++VramPath; }
-    if (SharkyStrCaseEq (VramPath, "EFI\Microsoft\Boot\bootmgfw.efi")) {
+    if (*VramPath == '\\') { ++VramPath; }
+    if (SharkyStrCaseEq (VramPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {
       EFI_STATUS VramStatus = ShengReserveVram ();
       DEBUG ((DEBUG_ERROR, "[WIN] SGVR 128 MiB reservation: %r\n", VramStatus));
     }
