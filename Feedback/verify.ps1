@@ -22,3 +22,10 @@ Copy-Item -LiteralPath "$PSScriptRoot/driver/QcomCpuPerf.inf","$out/QcomCpuPerf.
 & "$Kits/bin/10.0.26100.0/x86/Inf2Cat.exe" "/driver:$pkg" /os:10_GE_ARM64 /uselocaltime /nocat
 if ($LASTEXITCODE){throw 'INF package'}
 'PASS ARM64 Inf2Cat /nocat. No signing or installation.'
+foreach ($name in ''WinShengCpuVerify'',''WinShengCpuVerify-diagnostics'') {
+  $args = @(''-O2'',''-Wall'',''-Wextra'',''-Werror'', "$PSScriptRoot/tools/WinShengCpuVerify.c", ''-o'', "$out/$name.exe", ''-lpowrprof'')
+  if ($name.EndsWith(''-diagnostics'')) { $args += ''-DWINSHENG_DIAGNOSTICS_BUILD'' }
+  & "$LLVM/aarch64-w64-mingw32-clang.exe" @args
+  if ($LASTEXITCODE){throw "CPU verifier compile: $name"}
+}
+''PASS ARM64 CPU verifier binaries: normal and diagnostics builds (not executed offline)''
