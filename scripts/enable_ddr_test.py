@@ -12,6 +12,8 @@ dxe = pkg / 'Drivers/SmBiosTableDxe/SmBiosTable.c'
 inf = dxe.parent / 'SmBiosTableDxe.inf'
 dsc = root / 'Platforms/Xiaomi/shengPkg/sheng.dsc'
 qcom_smbios = root / 'Silicon/Qualcomm/QcomPkg/Library/SmBiosTableLib/SmBiosTable.c'
+dxe_headers = tuple(dxe.parent / name for name in ('ShengDdr.h', 'ShengDdrSmbios.h', 'ShengHardwareInfo.h'))
+sec_headers = tuple(sec.parent / name for name in ('ShengDdr.h', 'ShengSmem.h', 'DDRDetails.h'))
 
 
 def patch(path, edits):
@@ -28,6 +30,14 @@ def patch(path, edits):
 if sys.argv[2:] == ['--restore']:
     for path in (sec, dxe, inf, dsc, qcom_smbios):
         path.with_name(path.name + '.daily').replace(path)
+    # Headers are copied into the temporary source tree. Remove them when the
+    # original tree did not contain them, or restore a pre-existing header.
+    for path in dxe_headers + sec_headers:
+        backup = path.with_name(path.name + '.daily')
+        if backup.exists():
+            backup.replace(path)
+        elif path.exists():
+            path.unlink()
     sys.exit(0)
 assert len(sys.argv) == 2
 
@@ -57,11 +67,24 @@ patch(qcom_smbios, [
      '  AsciiStrCpyS (ChipIdString, 16, "Xiaomi Pad"); /* SHENG_SMBIOS_FAMILY */\n'
      '  Status = EFI_SUCCESS;'),
 ])
-for name in ('ShengDdr.h', 'ShengSmem.h'):
-    shutil.copy2(include / name, sec.parent / name)
-for name in ('ShengDdr.h', 'ShengDdrSmbios.h'):
-    shutil.copy2(include / name, dxe.parent / name)
-shutil.copy2(root / 'Silicon/Qualcomm/QcomPkg/Include/Protocol/DDRDetails.h', sec.parent / 'DDRDetails.h')
+for name, destination in zip(('ShengDdr.h', 'ShengSmem.h'), sec_headers[:2]):
+    backup = destination.with_name(destination.name + '.daily')
+    if destination.exists():
+        assert not backup.exists(), destination
+        shutil.copy2(destination, backup)
+    shutil.copy2(include / name, destination)
+for name, destination in zip(('ShengDdr.h', 'ShengDdrSmbios.h', 'ShengHardwareInfo.h'), dxe_headers):
+    backup = destination.with_name(destination.name + '.daily')
+    if destination.exists():
+        assert not backup.exists(), destination
+        shutil.copy2(destination, backup)
+    shutil.copy2(include / name, destination)
+ddr_details = sec_headers[2]
+ddr_details_backup = ddr_details.with_name(ddr_details.name + '.daily')
+if ddr_details.exists():
+    assert not ddr_details_backup.exists(), ddr_details
+    shutil.copy2(ddr_details, ddr_details_backup)
+shutil.copy2(root / 'Silicon/Qualcomm/QcomPkg/Include/Protocol/DDRDetails.h', ddr_details)
 # SEC can read the same SMEM window used by sheng's memory-map fallback. Pass
 # just the scalar snapshot into DXE after the normal HOB list is ready.
 patch(sec, [
@@ -96,7 +119,15 @@ patch(dxe, [
      'STATIC EFI_SMBIOS_HANDLE mShengRamHandle = SMBIOS_HANDLE_PI_RESERVED;\n'
      'STATIC EFI_SMBIOS_PROTOCOL *mSmBiosProtocol = NULL;'),
     ('mSmBiosType17.Strings, NULL);', 'mSmBiosType17.Strings, &mShengRamHandle);'),
-    ('  RegisterSmBiosTables ();', '  RegisterSmBiosTables ();\n  ShengRegisterChannels (mShengRamHandle);'),
-    ('#include "ShengHardwareInfo.h"', '''#define SHENG_DDR_TEST 1
+    ('  PlatformUpdateSmBiosTables (&SmBiosTables);',
+     '  PlatformUpdateSmBiosTables (&SmBiosTables);\n'
+     '  // Apply sheng hardware identity and DDR inventory after Qualcomm helpers.\n'
+     '  ShengUpdateHardwareInfo ();'),
+    ('  RegisterSmBiosTables ();',
+     '  RegisterSmBiosTables ();\n'
+     '  ShengRegisterChannels (mShengRamHandle);\n'
+     '  ShengRegisterOemStrings ();'),
+    ('#include "TableDefinitions.h"', '''#include "TableDefinitions.h"
+#define SHENG_DDR_TEST 1
 #include "ShengDdrSmbios.h"
 #include "ShengHardwareInfo.h"''')])
