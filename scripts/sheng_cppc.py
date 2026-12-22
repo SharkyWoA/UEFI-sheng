@@ -4,7 +4,36 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
-from sheng_pptt import ROOT, fdt_nodes
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def fdt_nodes(raw):
+    magic, size, pos, strings = struct.unpack_from('>4I', raw)
+    assert magic == 0xd00dfeed and size <= len(raw)
+    stack, nodes = [], {}
+    while pos < size:
+        token, = struct.unpack_from('>I', raw, pos)
+        pos += 4
+        if token == 1:
+            end = raw.index(b'\0', pos)
+            stack.append(raw[pos:end].decode())
+            nodes['/'.join(stack)] = {}
+            pos = (end + 4) & ~3
+        elif token == 2:
+            stack.pop()
+        elif token == 3:
+            length, offset = struct.unpack_from('>II', raw, pos)
+            pos += 8
+            name = strings + offset
+            key = raw[name:raw.index(b'\0', name)].decode()
+            nodes['/'.join(stack)][key] = raw[pos:pos+length]
+            pos = (pos + length + 3) & ~3
+        elif token == 9:
+            assert not stack
+            return nodes
+        elif token != 4:
+            raise ValueError('invalid FDT token')
+    raise ValueError('missing FDT end token')
 
 # Relocation cookies only. The boot manager allocates the reserved backing page.
 COOKIE = 0x53484E4700000000
