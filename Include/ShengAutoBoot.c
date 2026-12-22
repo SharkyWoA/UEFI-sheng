@@ -1786,7 +1786,7 @@ ShengTryBootFromAllFs (VOID)
       EFI_STATUS VramStatus = ShengReserveVram ();
       DEBUG ((DEBUG_ERROR, "[WIN] SGVR 128 MiB reservation: %r\n", VramStatus));
     }
-#endif    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
+#endif\n    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
     Root->Close (Root);
     EFI_DEVICE_PATH_PROTOCOL *DevPath = FileDevicePath (Chosen->FsHandle, Chosen->EfiPath);
     EFI_HANDLE ImageHandle = NULL;
