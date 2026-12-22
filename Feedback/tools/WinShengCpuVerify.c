@@ -183,7 +183,13 @@ static int run(HANDLE driver, int diagnostic) {
 }
 
 int main(int argc, char **argv) {
-    int diagnostic = argc == 2 && strcmp(argv[1], "--diagnostics") == 0;
+    int diagnostic =
+#ifdef WINSHENG_DIAGNOSTICS_BUILD
+        1;
+#else
+        0;
+#endif
+    if (argc == 2 && strcmp(argv[1], "--diagnostics") == 0) diagnostic = 1;
     if (argc > 1 && !diagnostic) { fputs("Usage: WinShengCpuVerify [--diagnostics]\n", stderr); return 1; }
     if (GetActiveProcessorCount(ALL_PROCESSOR_GROUPS) != 8) return 1;
     HANDLE driver = CreateFileW(L"\\\\.\\SM8550Perf", GENERIC_READ,
