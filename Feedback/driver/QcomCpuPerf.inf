@@ -17,7 +17,7 @@ PnpLockdown=1
 Files=13
 
 [SourceDisksNames]
-1=%Provider%
+1=%Manufacturer%
 
 [SourceDisksFiles]
 QcomCpuPerf.sys=1
