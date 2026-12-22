@@ -21,7 +21,12 @@
 #include "SharkySlotCore.h"
 
 #if defined(SHENG_VRAM_TEST)
-#include "ShengVram.h"
+    CONST CHAR8 *VramPath = Chosen->EfiPathAscii;
+    if (*VramPath == '\') { ++VramPath; }
+    if (SharkyStrCaseEq (VramPath, "EFI\Microsoft\Boot\bootmgfw.efi")) {
+      EFI_STATUS VramStatus = ShengReserveVram ();
+      DEBUG ((DEBUG_ERROR, "[WIN] SGVR 128 MiB reservation: %r\n", VramStatus));
+    }
 #endif
 
 /* 4-arg ARM SMCCC 1.1 SMC helper for Qualcomm SCM (SDI disable + TCSR dload clear) */
@@ -1780,9 +1785,9 @@ ShengTryBootFromAllFs (VOID)
     }
 #endif
 #if defined(SHENG_VRAM_TEST)
-    if (*VramPath == '\'\') { ++VramPath; }
-    if (*VramPath == '\'\') { ++VramPath; }
-    if (*VramPath == '\'\') { ++VramPath; }
+    CONST CHAR8 *VramPath = Chosen->EfiPathAscii;
+    if (*VramPath == '\') { ++VramPath; }
+    if (SharkyStrCaseEq (VramPath, "EFI\Microsoft\Boot\bootmgfw.efi")) {
       EFI_STATUS VramStatus = ShengReserveVram ();
       DEBUG ((DEBUG_ERROR, "[WIN] SGVR 128 MiB reservation: %r\n", VramStatus));
     }
