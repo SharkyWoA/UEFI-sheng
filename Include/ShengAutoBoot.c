@@ -1780,13 +1780,14 @@ ShengTryBootFromAllFs (VOID)
     }
 #endif
 #if defined(SHENG_CPPC_TEST)
-    CONST CHAR8 *CppcPath = Chosen->EfiPathAscii;
-    if (*CppcPath == ''\'') { ++CppcPath; }
-    if (SharkyStrCaseEq (CppcPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {
+    if (*CppcPath == '\'\') { ++CppcPath; }
+    if (*CppcPath == '\'\') { ++CppcPath; }
+    if (*CppcPath == '\'\') { ++CppcPath; }
       EFI_STATUS CppcStatus = ShengInstallCppc ();
       DEBUG ((DEBUG_ERROR, "[WIN] CPPC SSDT: %r\n", CppcStatus));
     }
-#endif\n    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
+#endif
+    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
     Root->Close (Root);
     EFI_DEVICE_PATH_PROTOCOL *DevPath = FileDevicePath (Chosen->FsHandle, Chosen->EfiPath);
     EFI_HANDLE ImageHandle = NULL;
