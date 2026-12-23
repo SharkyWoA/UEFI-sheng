@@ -38,6 +38,41 @@ jobs:
           git clone --depth 1 --branch sheng --recurse-submodules --shallow-submodules \
             https://github.com/UniXNU/uefi-sheng.git uefi-src
 
+      - name: Verify standalone DDR preparation and restoration
+        run: |
+          python3 winuefi/scripts/enable_ddr_test.py uefi-src
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("uefi-src")
+          dxe = root / "Silicon/Silicium/SiliciumPkg/Drivers/SmBiosTableDxe"
+          dsc = root / "Platforms/Xiaomi/shengPkg/sheng.dsc"
+          qcom = root / "Silicon/Qualcomm/QcomPkg/Library/SmBiosTableLib/SmBiosTable.c"
+          source = (dxe / "SmBiosTable.c").read_text()
+          assert (dxe / "ShengHardwareInfo.h").is_file()
+          assert '#define SHENG_DDR_TEST 1' in source
+          assert 'ShengUpdateHardwareInfo ();' in source
+          assert 'ShengRegisterOemStrings ();' in source
+          assert 'PcdSmbiosProcessorModel' in dsc.read_text()
+          assert 'PcdFirmwareVendor|L"Xiaomi"' in dsc.read_text()
+          qtxt = qcom.read_text()
+          assert 'Type4->Strings[0] = "SM8550";' in qtxt
+          assert 'SHENG_SMBIOS_FAMILY' in qtxt
+          PY
+          python3 winuefi/scripts/enable_ddr_test.py uefi-src --restore
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("uefi-src")
+          dxe = root / "Silicon/Silicium/SiliciumPkg/Drivers/SmBiosTableDxe"
+          sec = root / "Silicon/Silicium/SiliciumPkg/Sec"
+          for name in ("ShengDdr.h", "ShengDdrSmbios.h", "ShengHardwareInfo.h"):
+              assert not (dxe / name).exists(), name
+          for name in ("ShengDdr.h", "ShengSmem.h", "DDRDetails.h"):
+              assert not (sec / name).exists(), name
+          assert not any(root.rglob("*.daily"))
+          PY
+
       - name: Patch uefi-sheng for pure Windows 11 ARM64 + Sheng ACPI tables
         run: |
           python3 - << 'PY'

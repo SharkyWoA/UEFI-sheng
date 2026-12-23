@@ -1,0 +1,9 @@
+# CPU feedback for Xiaomi Pad 6S Pro
+
+Installer builds for 8, 12 and 16 GiB and the 12 GiB feedback test use this interface. The Windows boot path requests one reserved 4 KiB page immediately below 128 MiB SGVR at `0x93FFFF000` (8 GiB) or `0xA3FFFF000` (12/16 GiB). Only the earlier 12 GiB trial has displayed 3.19 GHz on hardware. If allocation fails the SSDT is skipped. This trial keeps the DDR test settings. It does not enable AMU or change clocks, thermal policy or the SM8550Perf driver.
+
+`firmware/generate.py` builds `SHNGPMU1` from the device tree. Each processor has four SystemMemory registers in its own 64-byte slot. The nominal value is an experimental peak rating, not a measured sustained speed. Desired performance is ignored and the limited flag has no thermal input. Feedback remains zero until the experimental driver binds to `ACPI\SHNG0010` and collects valid samples. Check boot logs, resource assignments and Windows processor power events before considering driver installation.
+
+The QcomCpuPerf 0.1.3 ARM64 KMDF driver accepts the ACPI resource list when Windows includes a second descriptor and starts on the current eight-core layout. The previous 0.1.0 package could report Code 10 before sampling. The driver measures short active windows while the display is on. The two cumulative counters are written separately and may be read across updates. Sparse samples can perturb idle residency and power consumption. Windows acceptance, standby behavior and the Task Manager reading require on-device validation.
+
+For offline testing, run `verify.ps1` with `-Uefi` pointing to this repository, `-Python` and `-Iasl` pointing to the executables, `-LLVM` pointing to the llvm-mingw bin directory, `-Kits` pointing to the WDK 10.0.26100.0 root and `-VC` pointing to the ARM64 MSVC 14.44 toolset directory. Outputs in `out/` are unsigned. The tests neither install the driver nor write firmware.
