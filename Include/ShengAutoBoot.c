@@ -1787,7 +1787,15 @@ ShengTryBootFromAllFs (VOID)
       DEBUG ((DEBUG_ERROR, "[WIN] SGVR 128 MiB reservation: %r\n", VramStatus));
     }
 #endif
-#if defined(SHENG_CPPC_TEST)`n    CONST CHAR8 *CppcPath = Chosen->EfiPathAscii;`n    if (*CppcPath == '\') { ++CppcPath; }`n    if (SharkyStrCaseEq (CppcPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {`n      EFI_STATUS CppcStatus = ShengInstallCppc ();`n      DEBUG ((DEBUG_ERROR, "[WIN] CPPC SSDT: %r\n", CppcStatus));`n    }`n#endif`n    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
+#if defined(SHENG_CPPC_TEST)
+    CONST CHAR8 *CppcPath = Chosen->EfiPathAscii;
+    if (*CppcPath == '\') { ++CppcPath; }
+    if (SharkyStrCaseEq (CppcPath, "EFI\\Microsoft\\Boot\\bootmgfw.efi")) {
+      EFI_STATUS CppcStatus = ShengInstallCppc ();
+      DEBUG ((DEBUG_ERROR, "[WIN] CPPC SSDT: %r\n", CppcStatus));
+    }
+#endif
+    ShengFlushLogs (Root, Chosen->FsIndex, Chosen->EfiPath, UfsCount, BlkCount);
     Root->Close (Root);
     EFI_DEVICE_PATH_PROTOCOL *DevPath = FileDevicePath (Chosen->FsHandle, Chosen->EfiPath);
     EFI_HANDLE ImageHandle = NULL;
@@ -1817,4 +1825,5 @@ ShengTryBootFromAllFs (VOID)
   }
   if (Handles != NULL) { FreePool (Handles); }
 }
+
 
